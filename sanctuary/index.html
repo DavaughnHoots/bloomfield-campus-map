@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Sanctuary splat test (Insta360 X6)</title>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@500;700&family=Roboto:wght@400;500&display=swap">
+<style>
+/* Layout: full-bleed 3D canvas, a slim title bar on top, one control sheet at the bottom. Single dark look on purpose (a viewer). */
+:root{
+  --ink:#0f1114; --panel:rgba(18,20,24,.86); --line:rgba(255,255,255,.12);
+  --text:#f2f1ef; --muted:#b9b6b1; --red:#d21437; --red-soft:#ff5a72;
+  --display:"Roboto Condensed","Arial Narrow",Arial,sans-serif;
+  --body:Roboto,"Helvetica Neue",Arial,sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{margin:0;background:var(--ink);color:var(--text);font-family:var(--body);font-size:14px;overflow:hidden}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;background:radial-gradient(120% 90% at 50% 20%,#3a4f66 0%,#1a222c 55%,var(--ink) 100%)}
+#gl:active{cursor:grabbing}
+.top{position:fixed;top:0;left:0;right:0;z-index:2;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding-top:calc(env(safe-area-inset-top,0px) + 12px);padding-bottom:12px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  background:linear-gradient(var(--ink),rgba(15,17,20,0));pointer-events:none}
+.top h1{margin:0;font:700 1.15rem/1.1 var(--display);letter-spacing:.01em;text-wrap:balance}
+.chip{font:500 .7rem/1 var(--display);letter-spacing:.08em;text-transform:uppercase;padding:5px 8px;border-radius:4px;border:1px solid var(--red-soft);color:var(--red-soft)}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:2;background:var(--panel);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:1px solid var(--line);
+  padding-top:12px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 12px);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:grid;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.label{font:500 .7rem/1 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);min-width:5.5em}
+button{font:500 .85rem/1 var(--body);color:var(--text);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:999px;padding:9px 14px;cursor:pointer}
+button:hover{background:rgba(255,255,255,.12)}
+button:focus-visible{outline:2px solid var(--red-soft);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--red);border-color:var(--red)}
+.hint,.credit{margin:0;font-size:.78rem;line-height:1.45;color:var(--muted)}
+[hidden]{display:none!important}
+.credit b{color:var(--text);font-weight:500}
+#status{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);z-index:3;width:min(320px,80vw);text-align:center;font:500 .9rem/1.4 var(--body)}
+.bar{height:4px;background:var(--line);border-radius:2px;margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--red-soft);transition:width .2s}
+.err{color:var(--red-soft)}
+@media (max-width:520px){.label{min-width:0;width:100%}.hide-sm{display:none}}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+
+<canvas id="gl" aria-label="3D Gaussian splat of the inside of the sanctuary. Drag to look around, pinch or scroll to zoom."></canvas>
+
+<header class="top">
+  <h1>Sanctuary (Insta360 X6 test, Dec 4 2026)</h1>
+  <span class="chip">Splat test</span>
+</header>
+
+<div id="status" role="status"><span id="statusText">Loading the splat…</span><div class="bar"><i id="barFill"></i></div></div>
+
+<section class="sheet" aria-label="Viewer controls">
+  <div class="row" role="group" aria-label="Quality">
+    <span class="label">Quality</span>
+    <button id="q-lite" type="button" aria-pressed="false">Lite</button>
+    <button id="q-full" type="button" aria-pressed="false">Full</button>
+    <button id="q-high" type="button" aria-pressed="false">High</button>
+    <span class="hint" id="qInfo"></span>
+  </div>
+  <div class="row" role="group" aria-label="Viewpoints" id="vpRow">
+    <span class="label">Jump to</span>
+  </div>
+  <p class="hint">Drag to look around the spot. Pinch or scroll to move closer. Two fingers or right-drag to slide sideways.<span class="hide-sm"> Keys: arrows orbit, W/S move.</span> Blurry or smeared areas are where the video didn't see enough angles.</p>
+  <p class="credit">Filmed by <b>Davaughn Hoots</b> with an Insta360 X6. Test model from the Bloomfield Campus Digital Mapping Initiative.</p>
+</section>
+
+<script type="application/json" id="views-data">
+{"up":[-0.09421,-0.992425,-0.078852],"start":0,"counts":{"lite":107994,"full":322331,"high":727831},"viewpoints":[{"label":"Back of the center aisle","pos":[-1.51613,0.54346,-3.1832],"target":[-0.35952,0.38983,-0.97217]},{"label":"Mid-aisle","pos":[-0.26131,0.22543,-0.60385],"target":[0.8953,0.0718,1.60718]},{"label":"From the front, looking back","pos":[1.46941,-0.23616,2.66962],"target":[0.32356,0.04772,0.46589]},{"label":"Right side aisle","pos":[1.8519,0.24589,-3.55856],"target":[2.09865,0.15677,-1.07236]},{"label":"Left side aisle","pos":[-4.60046,0.83396,-2.12345],"target":[-2.70064,0.6571,-0.50809]},{"label":"Ceiling trusses","pos":[-0.26131,0.22543,-0.60385],"target":[0.20299,-1.96975,0.49868]}],"highParts":3}
+</script>
+<script>
+(()=>{
+const canvas=document.getElementById('gl');
+const gl=canvas.getContext('webgl2',{antialias:false,premultipliedAlpha:true,alpha:true});
+const statusEl=document.getElementById('status'),statusText=document.getElementById('statusText'),barFill=document.getElementById('barFill');
+function fail(msg){statusEl.hidden=false;statusText.className='err';statusText.textContent=msg;barFill.parentNode.hidden=true}
+if(!gl){fail('This browser does not support WebGL 2, which the splat viewer needs. Try a current Chrome, Edge or Safari.');return}
+
+/* ---------- small vector helpers ---------- */
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],len=a=>Math.hypot(a[0],a[1],a[2]),norm=a=>mul(a,1/(len(a)||1));
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+function rotAxis(v,k,ang){const c=Math.cos(ang),s=Math.sin(ang);return add(add(mul(v,c),mul(cross(k,v),s)),mul(k,dot(k,v)*(1-c)))}
+
+/* ---------- shaders (EWA splatting, front-to-back) ---------- */
+const vs=`#version 300 es
+precision highp float;precision highp int;
+uniform highp usampler2D u_texture;uniform mat4 projection,view;uniform vec2 focal,viewport;
+in vec2 position;in int index;out vec4 vColor;out vec2 vPosition;
+void main(){
+ ivec2 tc=ivec2(int(uint(index)&0x3ffu)*3,int(uint(index)>>10));uvec4 cen=texelFetch(u_texture,tc,0);
+ vec4 cam=view*vec4(uintBitsToFloat(cen.xyz),1.0);vec4 pos2d=projection*cam;float clip=1.2*pos2d.w;
+ if(pos2d.z<-clip||pos2d.x<-clip||pos2d.x>clip||pos2d.y<-clip||pos2d.y>clip){gl_Position=vec4(0.0,0.0,2.0,1.0);return;}
+ uvec4 cov=texelFetch(u_texture,tc+ivec2(1,0),0);uvec4 cv2=texelFetch(u_texture,tc+ivec2(2,0),0);
+ vec3 ca=uintBitsToFloat(cov.xyz),cb=uintBitsToFloat(cv2.xyz);
+ mat3 Vrk=mat3(ca.x,ca.y,ca.z,ca.y,cb.x,cb.y,ca.z,cb.y,cb.z);
+ mat3 J=mat3(focal.x/cam.z,0.,-(focal.x*cam.x)/(cam.z*cam.z),0.,-focal.y/cam.z,(focal.y*cam.y)/(cam.z*cam.z),0.,0.,0.);
+ mat3 T=transpose(mat3(view))*J;mat3 cov2d=transpose(T)*Vrk*T;
+ float mid=(cov2d[0][0]+cov2d[1][1])/2.0;float radius=length(vec2((cov2d[0][0]-cov2d[1][1])/2.0,cov2d[0][1]));
+ float l1=mid+radius,l2=mid-radius;if(l2<0.0){gl_Position=vec4(0.0,0.0,2.0,1.0);return;}
+ vec2 diag=normalize(vec2(cov2d[0][1],l1-cov2d[0][0]));
+ vec2 majorAxis=min(sqrt(2.0*l1),1024.0)*diag;vec2 minorAxis=min(sqrt(2.0*l2),1024.0)*vec2(diag.y,-diag.x);
+ vColor=clamp(pos2d.z/pos2d.w+1.0,0.0,1.0)*vec4((cov.w)&0xffu,(cov.w>>8)&0xffu,(cov.w>>16)&0xffu,(cov.w>>24)&0xffu)/255.0;
+ vPosition=position;vec2 vCenter=vec2(pos2d)/pos2d.w;
+ gl_Position=vec4(vCenter+position.x*majorAxis/viewport+position.y*minorAxis/viewport,0.0,1.0);
+}`;
+const fs=`#version 300 es
+precision highp float;in vec4 vColor;in vec2 vPosition;out vec4 fragColor;
+void main(){float A=-dot(vPosition,vPosition);if(A<-4.0)discard;float B=exp(A)*vColor.a;fragColor=vec4(B*vColor.rgb,B);}`;
+function sh(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s}
+const prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,vs));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(prog);gl.useProgram(prog);
+gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.ONE_MINUS_DST_ALPHA,gl.ONE,gl.ONE_MINUS_DST_ALPHA,gl.ONE);gl.blendEquationSeparate(gl.FUNC_ADD,gl.FUNC_ADD);
+const uProj=gl.getUniformLocation(prog,'projection'),uView=gl.getUniformLocation(prog,'view'),uFocal=gl.getUniformLocation(prog,'focal'),uVp=gl.getUniformLocation(prog,'viewport');
+const quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-2,-2,2,-2,2,2,-2,2]),gl.STATIC_DRAW);
+const aPos=gl.getAttribLocation(prog,'position');gl.enableVertexAttribArray(aPos);gl.vertexAttribPointer(aPos,2,gl.FLOAT,false,0,0);
+const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+gl.uniform1i(gl.getUniformLocation(prog,'u_texture'),0);
+const idxBuf=gl.createBuffer();const aIdx=gl.getAttribLocation(prog,'index');
+gl.enableVertexAttribArray(aIdx);gl.bindBuffer(gl.ARRAY_BUFFER,idxBuf);gl.vertexAttribIPointer(aIdx,1,gl.INT,false,0,0);gl.vertexAttribDivisor(aIdx,1);
+
+/* ---------- worker: pack texture + depth sort (counting sort) ---------- */
+const workerSrc=`
+let buf,n=0,f,lastProj,sorting=false,pending=null;
+const fb=new Float32Array(1),ib=new Int32Array(fb.buffer);
+function half(x){fb[0]=x;const i=ib[0];const s=(i>>16)&0x8000;let e=((i>>23)&0xff)-112;let m=i&0x7fffff;
+ if(e<=0){if(e<-10)return s;m=(m|0x800000)>>(1-e);return s|(m>>13)}if(e>30)return s|0x7c00;return s|(e<<10)|(m>>13)}
+const pack=(a,b)=>(half(a)|(half(b)<<16))>>>0;
+function texture(){const u=new Uint8Array(buf);const w=3072,h=Math.ceil(n/1024);const td=new Uint32Array(w*h*4),tc=new Uint8Array(td.buffer),tf=new Float32Array(td.buffer);
+ for(let i=0;i<n;i++){tf[12*i]=f[8*i];tf[12*i+1]=f[8*i+1];tf[12*i+2]=f[8*i+2];
+  tc[4*(12*i+7)]=u[32*i+24];tc[4*(12*i+7)+1]=u[32*i+25];tc[4*(12*i+7)+2]=u[32*i+26];tc[4*(12*i+7)+3]=u[32*i+27];
+  const sc=[f[8*i+3],f[8*i+4],f[8*i+5]];const r=[(u[32*i+28]-128)/128,(u[32*i+29]-128)/128,(u[32*i+30]-128)/128,(u[32*i+31]-128)/128];
+  const M=[1-2*(r[2]*r[2]+r[3]*r[3]),2*(r[1]*r[2]+r[0]*r[3]),2*(r[1]*r[3]-r[0]*r[2]),2*(r[1]*r[2]-r[0]*r[3]),1-2*(r[1]*r[1]+r[3]*r[3]),2*(r[2]*r[3]+r[0]*r[1]),2*(r[1]*r[3]+r[0]*r[2]),2*(r[2]*r[3]-r[0]*r[1]),1-2*(r[1]*r[1]+r[2]*r[2])].map((k,j)=>k*sc[Math.floor(j/3)]);
+  const s=[M[0]*M[0]+M[3]*M[3]+M[6]*M[6],M[0]*M[1]+M[3]*M[4]+M[6]*M[7],M[0]*M[2]+M[3]*M[5]+M[6]*M[8],M[1]*M[1]+M[4]*M[4]+M[7]*M[7],M[1]*M[2]+M[4]*M[5]+M[7]*M[8],M[2]*M[2]+M[5]*M[5]+M[8]*M[8]];
+  tf[12*i+4]=4*s[0];tf[12*i+5]=4*s[1];tf[12*i+6]=4*s[2];tf[12*i+8]=4*s[3];tf[12*i+9]=4*s[4];tf[12*i+10]=4*s[5];}
+ postMessage({texdata:td,w,h},[td.buffer])}
+function sort(vp){let mx=-Infinity,mn=Infinity;const d=new Int32Array(n);
+ for(let i=0;i<n;i++){const z=((vp[2]*f[8*i]+vp[6]*f[8*i+1]+vp[10]*f[8*i+2])*4096)|0;d[i]=z;if(z>mx)mx=z;if(z<mn)mn=z}
+ const inv=65535/((mx-mn)||1);const c=new Uint32Array(65536);for(let i=0;i<n;i++){d[i]=((d[i]-mn)*inv)|0;c[d[i]]++}
+ const st=new Uint32Array(65536);for(let i=1;i<65536;i++)st[i]=st[i-1]+c[i-1];
+ const out=new Uint32Array(n);for(let i=0;i<n;i++)out[st[d[i]]++]=i;postMessage({depthIndex:out,n},[out.buffer])}
+onmessage=e=>{if(e.data.buffer){buf=e.data.buffer;n=e.data.n;f=new Float32Array(buf);texture();lastProj=null}
+ else if(e.data.view&&n){const v=e.data.view;if(lastProj){const dd=lastProj[2]*v[2]+lastProj[6]*v[6]+lastProj[10]*v[10];if(Math.abs(dd-1)<0.002)return}sort(v);lastProj=v}}`;
+const worker=new Worker(URL.createObjectURL(new Blob([workerSrc],{type:'application/javascript'})));
+let count=0,ready=false;
+worker.onmessage=e=>{
+  if(e.data.texdata){gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32UI,e.data.w,e.data.h,0,gl.RGBA_INTEGER,gl.UNSIGNED_INT,e.data.texdata);sendView(true)}
+  else if(e.data.depthIndex){gl.bindBuffer(gl.ARRAY_BUFFER,idxBuf);gl.bufferData(gl.ARRAY_BUFFER,e.data.depthIndex,gl.DYNAMIC_DRAW);count=e.data.n;if(!ready){ready=true;statusEl.hidden=true;document.documentElement.dataset.splats=count}}
+};
+
+/* ---------- camera ---------- */
+let UP=[0,-1,0],cam={pos:[0,0,-5],target:[0,0,0]},anim=null,views=null;
+const NEAR=0.05,FAR=200;
+function camR(){const z=norm(sub(cam.target,cam.pos));const x=norm(cross(z,UP));const y=cross(z,x);return [[x[0],y[0],z[0]],[x[1],y[1],z[1]],[x[2],y[2],z[2]]]}
+function viewMat(){const R=camR().flat(),t=cam.pos;return [R[0],R[1],R[2],0,R[3],R[4],R[5],0,R[6],R[7],R[8],0,-t[0]*R[0]-t[1]*R[3]-t[2]*R[6],-t[0]*R[1]-t[1]*R[4]-t[2]*R[7],-t[0]*R[2]-t[1]*R[5]-t[2]*R[8],1]}
+let W=1,H=1,F=1;
+function projMat(){return [2*F/W,0,0,0,0,-2*F/H,0,0,0,0,FAR/(FAR-NEAR),1,0,0,-(FAR*NEAR)/(FAR-NEAR),0]}
+function mm(a,b){const o=new Array(16).fill(0);for(let i=0;i<4;i++)for(let j=0;j<4;j++)for(let k=0;k<4;k++)o[j*4+i]+=a[k*4+i]*b[j*4+k];return o}
+let lastSent=0;
+function sendView(force){const now=performance.now();if(!force&&now-lastSent<60)return;lastSent=now;worker.postMessage({view:mm(projMat(),viewMat())})}
+function resize(){const dpr=Math.min(window.devicePixelRatio||1,count>300000?1.25:2);W=Math.round(canvas.clientWidth*dpr);H=Math.round(canvas.clientHeight*dpr);canvas.width=W;canvas.height=H;F=0.5*Math.max(W,H)/Math.tan(37.5*Math.PI/180);gl.viewport(0,0,W,H)}
+window.addEventListener('resize',resize);
+
+function orbit(dYaw,dPitch){let off=sub(cam.pos,cam.target);off=rotAxis(off,norm(UP),dYaw);
+  const right=norm(cross(off,UP));const n2=rotAxis(off,right,dPitch);const el=dot(norm(n2),norm(UP));if(Math.abs(el)<0.97)off=n2;cam.pos=add(cam.target,off)}
+function dolly(k){const off=sub(cam.pos,cam.target);const d=len(off);const nd=Math.min(Math.max(d*k,0.05),40);cam.pos=add(cam.target,mul(off,nd/d))}
+function walk(step){const fwd=norm(sub(cam.target,cam.pos));const mv=mul(fwd,step);cam.pos=add(cam.pos,mv);cam.target=add(cam.target,mv)}
+function pan(dx,dy){const R=camR();const x=[R[0][0],R[1][0],R[2][0]],y=[R[0][1],R[1][1],R[2][1]];const d=len(sub(cam.pos,cam.target));const k=d/F*(window.devicePixelRatio||1);
+  const mv=add(mul(x,-dx*k),mul(y,-dy*k));cam.pos=add(cam.pos,mv);cam.target=add(cam.target,mv)}
+function flyTo(v){anim={from:{pos:cam.pos.slice(),target:cam.target.slice()},to:v,t0:performance.now(),dur:matchMedia('(prefers-reduced-motion: reduce)').matches?1:900}}
+
+/* ---------- input ---------- */
+const ptrs=new Map();let pinch0=null;
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY,b:e.button});anim=null;pinch0=null});
+canvas.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;
+  if(ptrs.size===1){if(p.b===2||e.shiftKey)pan(dx,dy);else orbit(-dx*0.006,-dy*0.006)}
+  else if(ptrs.size===2){const [a,b]=[...ptrs.values()];const others=[...ptrs.entries()].find(([id])=>id!==e.pointerId)[1];
+    const dist=Math.hypot(a.x-b.x,a.y-b.y);p.x=e.clientX;p.y=e.clientY;const nd=Math.hypot(p.x-others.x,p.y-others.y);
+    if(pinch0!==null)dolly(pinch0/nd);pinch0=nd;pan(dx/2,dy/2);return}
+  p.x=e.clientX;p.y=e.clientY});
+const up=e=>{ptrs.delete(e.pointerId);pinch0=null};canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
+canvas.addEventListener('wheel',e=>{e.preventDefault();anim=null;dolly(Math.exp(e.deltaY*0.0012))},{passive:false});
+window.addEventListener('keydown',e=>{const k=e.key;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','w','s','W','S'].includes(k)){anim=null;
+  if(k==='ArrowLeft')orbit(0.05,0);if(k==='ArrowRight')orbit(-0.05,0);if(k==='ArrowUp')orbit(0,0.04);if(k==='ArrowDown')orbit(0,-0.04);
+  if(k==='w'||k==='W')walk(0.15);if(k==='s'||k==='S')walk(-0.15);e.preventDefault()}});
+
+/* ---------- frame loop ---------- */
+function frame(now){
+  if(anim){const t=Math.min((now-anim.t0)/anim.dur,1),s=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+    cam.pos=add(anim.from.pos,mul(sub(anim.to.pos,anim.from.pos),s));cam.target=add(anim.from.target,mul(sub(anim.to.target,anim.from.target),s));if(t>=1)anim=null}
+  sendView(false);
+  gl.uniformMatrix4fv(uProj,false,projMat());gl.uniformMatrix4fv(uView,false,viewMat());gl.uniform2fv(uFocal,[F,F]);gl.uniform2fv(uVp,[W,H]);
+  gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+  if(count){gl.bindTexture(gl.TEXTURE_2D,tex);gl.drawArraysInstanced(gl.TRIANGLE_FAN,0,4,count)}
+  requestAnimationFrame(frame)}
+
+/* ---------- loading ---------- */
+/* Each quality is a base64 .splat (32 bytes per splat), either embedded in this page
+   (offline file: <script type="application/octet-stream" id="splat-<quality>-<part>">) or fetched from the files beside it. */
+const QUALITIES=['lite','full','high'],NAMES={lite:'lite',full:'full',high:'high'};
+views=JSON.parse(document.getElementById('views-data').textContent);
+const embedded=q=>[...document.querySelectorAll('script[id^="splat-'+q+'-"]')];
+const hostedFiles=q=>q==='high'?Array.from({length:views.highParts||1},(_,i)=>'sanctuary-high.splat.b64.part'+(i+1)+'.txt'):['sanctuary-'+q+'.splat.b64.txt'];
+const OFFLINE=document.querySelector('script[id^="splat-"]')!==null;
+const available=q=>OFFLINE?embedded(q).length>0:true;
+function decodeB64(s){
+  s=s.replace(/\s+/g,'');const pad=s.endsWith('==')?2:s.endsWith('=')?1:0;const out=new Uint8Array(s.length/4*3-pad);const STEP=1<<22;let o=0;
+  for(let p=0;p<s.length;p+=STEP){const bin=atob(s.slice(p,p+STEP));for(let i=0;i<bin.length;i++)out[o++]=bin.charCodeAt(i)}
+  return out}
+async function fetchText(url,onProgress){
+  const res=await fetch(url);if(!res.ok)throw new Error('HTTP '+res.status);
+  const total=+res.headers.get('content-length')||0;const reader=res.body.getReader();const dec=new TextDecoder();let text='',got=0;
+  for(;;){const {done,value}=await reader.read();if(done)break;text+=dec.decode(value,{stream:true});got+=value.length;if(total)onProgress(got/total)}
+  return text+dec.decode()}
+let quality='lite',loadToken=0;
+async function load(which){
+  quality=which;const my=++loadToken;QUALITIES.forEach(q=>document.getElementById('q-'+q).setAttribute('aria-pressed',q===which));
+  try{localStorage.setItem('sanctuaryQuality',which)}catch(e){}
+  document.getElementById('qInfo').textContent='';
+  statusEl.hidden=false;statusText.className='';statusText.textContent='Loading the '+NAMES[which]+' version…';barFill.style.width='0';barFill.parentNode.hidden=false;
+  try{
+    let text;
+    if(OFFLINE){await new Promise(r=>setTimeout(r,30));text=embedded(which).map(s=>s.textContent).join('')}
+    else{const urls=hostedFiles(which);const parts=[];
+      for(let i=0;i<urls.length;i++){parts.push(await fetchText(urls[i],f=>{barFill.style.width=(100*(i+f)/urls.length).toFixed(0)+'%'}));if(my!==loadToken)return}
+      text=parts.join('')}
+    if(my!==loadToken)return;
+    const bytes=decodeB64(text);const n=Math.floor(bytes.length/32);const buf=bytes.length===n*32?bytes:bytes.slice(0,n*32);
+    statusText.textContent='Preparing '+(n/1000).toFixed(0)+'k splats…';barFill.style.width='100%';ready=false;count=0;delete document.documentElement.dataset.splats;
+    document.getElementById('qInfo').textContent=n.toLocaleString('en-US')+' splats · '+(n*32/1e6).toFixed(1)+' MB';
+    count=n;resize();count=0;
+    worker.postMessage({buffer:buf.buffer,n},[buf.buffer])}
+  catch(err){fail('The splat file did not load ('+err.message+'). Reload the page to try again.')}
+}
+function init(){
+  UP=norm(views.up);const row=document.getElementById('vpRow');
+  views.viewpoints.forEach(v=>{const b=document.createElement('button');b.type='button';b.textContent=v.label;b.addEventListener('click',()=>flyTo(v));row.appendChild(b)});
+  const start=views.viewpoints[views.start??0];cam={pos:start.pos.slice(),target:start.target.slice()};
+  QUALITIES.forEach(q=>{const b=document.getElementById('q-'+q);if(!available(q)){b.hidden=true;return}b.addEventListener('click',()=>load(q))});
+  let q=null;try{q=localStorage.getItem('sanctuaryQuality')}catch(e){}
+  if(!QUALITIES.includes(q)||!available(q)||q==='high')q=(matchMedia('(pointer: coarse)').matches||Math.min(screen.width,screen.height)<700)?'lite':'full';
+  resize();requestAnimationFrame(frame);load(q)}
+init();
+})();
+</script>
+</body>
+</html>
