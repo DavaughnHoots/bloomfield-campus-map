@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Building tours · Bloomfield Campus Walk</title>
+<style>
+:root{--bg:#f4f4f5;--surface:#fff;--ink:#333;--muted:#64646a;--line:#d6d6d9;--accent:#d21437;color-scheme:light}
+@media (prefers-color-scheme: dark){:root{--bg:#18181b;--surface:#232327;--ink:#ececee;--muted:#a6a6ab;--line:#38383d;--accent:#ff5a73;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Roboto,"Helvetica Neue",Arial,system-ui,sans-serif;line-height:1.45}
+main{max-width:720px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 32px max(16px,env(safe-area-inset-left,0px))}
+h1{font-size:1.5rem;margin:0 0 4px}
+h2{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:26px 0 8px}
+p.lead{margin:0;color:var(--muted)}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+a.card{display:block;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;color:inherit;text-decoration:none}
+a.card:hover{border-color:var(--accent)}
+a.card:focus-visible{outline:3px solid #ffc909;outline-offset:2px}
+a.card b{display:block;font-size:1.05rem;color:var(--accent)}
+a.card span{display:block;color:var(--muted);font-size:.92rem;margin-top:2px}
+p.note{color:var(--muted);font-size:.85rem;margin-top:24px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Building tours</h1>
+  <p class="lead">Walk-through demos made from 360 camera footage. These are test builds, not finished campus resources.</p>
+  <h2>Center for Student Success building</h2>
+  <ul>
+    <li><a class="card" href="css-outside/" target="_top"><b>Outside walk</b><span>Walk a loop around the outside of the building. Tap the circles on the ground to move.</span></a></li>
+    <li><a class="card" href="css-floors/" target="_top"><b>Inside, floor by floor</b><span>Three floors with stops along the hallways. Up and Down take you through the stairwell.</span></a></li>
+  </ul>
+  <h2>Camera tests</h2>
+  <ul>
+    <li><a class="card" href="sanctuary-walk/" target="_top"><b>Sanctuary 360 photo walk</b><span>Eleven 360 photo stops with a small floor plan.</span></a></li>
+    <li><a class="card" href="sanctuary/" target="_top"><b>Sanctuary 3D scan</b><span>A 3D model of the sanctuary you can orbit and zoom.</span></a></li>
+  </ul>
+  <p class="note">Filmed with an Insta360 X6 in December 2026. The 3D tours load 5 MB or more, so they work best on Wi-Fi. Routes shown here have not been checked for accessibility.</p>
+</main>
+</body>
+</html>

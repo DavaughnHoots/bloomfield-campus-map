@@ -5,6 +5,8 @@ Test builds for the Bloomfield Campus Digital Mapping Initiative. Every page is 
 | Page | Folder | What it is |
 | --- | --- | --- |
 | Campus walk and 3D map | `/` (`index.html`, `walk.html`, `m3d/`) | The pilot campus map with tour stops |
+| Building tours hub | `tours.html` (third tab on the start page) | Links every tour below |
+| CSS building, outside walk | `css-outside/` | Street-view style 3D walk around the outside of the building (Insta360 X6, Dec 17 2026) |
 | CSS building, floor by floor | `css-floors/` | Street-view style 3D walk of three floors with stair rides (Insta360 X6, Dec 17 2026) |
 | Sanctuary 360 walk | `sanctuary-walk/` | 360 photo walk with eleven stops (Dec 4 2026) |
 | Sanctuary 3D scan | `sanctuary/` | 3D splat test of the sanctuary (Dec 4 2026) |

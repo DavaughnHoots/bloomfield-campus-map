@@ -27,18 +27,22 @@ nav button:focus-visible{outline:3px solid #ffc909;outline-offset:2px}
 <div class="views">
   <iframe id="walk" title="Campus walk" src="walk.html?app=1"></iframe>
   <iframe id="m3d" class="off" title="3D campus map" src="m3d/index.html"></iframe>
+  <iframe id="tours" class="off" title="Building tours" src="tours.html"></iframe>
 </div>
 <nav role="tablist" aria-label="Views">
   <button type="button" role="tab" id="t-walk" aria-selected="true">Campus walk</button>
   <button type="button" role="tab" id="t-m3d" aria-selected="false">3D map</button>
+  <button type="button" role="tab" id="t-tours" aria-selected="false">Building tours</button>
 </nav>
 <script>
-const frames = {walk:document.getElementById("walk"), m3d:document.getElementById("m3d")};
+const frames = {walk:document.getElementById("walk"), m3d:document.getElementById("m3d"), tours:document.getElementById("tours")};
 function show(v){
   for(const k in frames){ frames[k].classList.toggle("off", k!==v); document.getElementById("t-"+k).setAttribute("aria-selected", String(k===v)); }
 }
 document.getElementById("t-walk").onclick = ()=>show("walk");
 document.getElementById("t-m3d").onclick = ()=>show("m3d");
+document.getElementById("t-tours").onclick = ()=>show("tours");
+if(location.hash==="#tours") show("tours");
 addEventListener("message", e=>{
   const d = e.data || {};
   if(d.type==="show3d"){ show("m3d"); frames.m3d.contentWindow.postMessage({type:"select", id:d.id}, "*"); }
