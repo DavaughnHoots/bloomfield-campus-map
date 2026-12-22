@@ -47,13 +47,30 @@ button.ui.go:disabled{background:rgba(0,0,0,.55)}
 #map .hit{cursor:pointer;fill:transparent}
 #map .dot{fill:#fff;pointer-events:none}
 #map .dot.stairs{fill:#ff5a72}
-#hint{position:fixed;z-index:2;left:0;right:0;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 66px);text-align:center;font-size:13px;text-shadow:0 1px 3px #000;pointer-events:none;transition:opacity .6s;padding:0 160px 0 10px}
+#hint{position:fixed;z-index:2;left:0;right:0;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 116px);text-align:center;font-size:13px;text-shadow:0 1px 3px #000;pointer-events:none;transition:opacity .6s;padding:0 160px 0 10px}
 #status{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;background:rgba(0,0,0,.7);padding:10px 16px;border-radius:8px;font-size:15px;width:min(300px,76vw);text-align:center;pointer-events:none}
 .pbar{height:4px;background:rgba(255,255,255,.2);border-radius:2px;margin-top:8px;overflow:hidden}
 .pbar i{display:block;height:100%;width:0;background:#ff5a72;transition:width .2s}
 .err{color:#ff8a9b}
+/* free roam: a joystick in each bottom corner (move left, look right) and a slim height pill, as in the outside tour */
+#roam{position:fixed;z-index:2;left:max(10px,env(safe-area-inset-left));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 62px)}
+.stick{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));z-index:4;width:108px;height:108px;border-radius:50%;touch-action:none;background:rgba(15,17,20,.22);border:1.5px solid rgba(255,255,255,.4)}
+#stickL{left:max(18px,env(safe-area-inset-left))} #stickR{right:max(18px,env(safe-area-inset-right))}
+.stick::after{content:"";position:absolute;inset:-14px}
+.stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(255,255,255,.7);box-shadow:0 2px 8px rgba(0,0,0,.4);pointer-events:none}
+.stick.on{border-color:rgba(255,255,255,.75)} .stick.on i{background:#fff}
+.stick em{position:absolute;left:0;right:0;top:-24px;text-align:center;font-size:11px;font-weight:600;font-style:normal;letter-spacing:.08em;text-transform:uppercase;text-shadow:0 1px 3px #000;pointer-events:none;transition:opacity .6s}
+#freeUI.used .stick em{opacity:0}
+.alt{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(max(18px,env(safe-area-inset-bottom)) + 150px);z-index:4;display:grid;border-radius:999px;overflow:hidden;background:rgba(15,17,20,.4);border:1.5px solid rgba(255,255,255,.4)}
+.alt button{width:42px;height:44px;padding:0;border:0;background:transparent;color:#fff;font-size:13px;touch-action:none;cursor:pointer}
+.alt button+button{border-top:1px solid rgba(255,255,255,.25)}
+.alt button:active,.alt button.on{background:rgba(255,255,255,.25)}
+.alt button:focus-visible{outline:2px solid #7db7ff;outline-offset:-3px}
+body.free #bottom,body.free #roam,body.free #levels,body.free #hint,body.free #spots{display:none!important}
+body.free #map{bottom:auto;top:calc(max(8px,env(safe-area-inset-top)) + 64px)}
+@media (max-height:480px){.stick{width:92px;height:92px}.alt{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 118px)}}
 [hidden]{display:none!important}
-@media (max-width:520px){#map{width:112px}#hint{padding-right:130px}button.ui{padding:0 11px;font-size:14px}#title{font-size:16px}}
+@media (max-width:520px){body.free .chip,body.free #hd{display:none}#map{width:112px}#hint{padding-right:130px}button.ui{padding:0 11px;font-size:14px}#title{font-size:16px}}
 @media (prefers-reduced-motion:reduce){.pbar i,#hint{transition:none}}
 </style>
 
@@ -61,11 +78,21 @@ button.ui.go:disabled{background:rgba(0,0,0,.55)}
 <div id="spots"></div>
 <header class="bar" id="top">
   <a href="../index.html#tours" style="pointer-events:auto;color:#fff;text-decoration:none;font-weight:600;font-size:15px;min-height:44px;display:inline-flex;align-items:center;padding:0 12px;border-radius:22px;border:1px solid rgba(255,255,255,.5);background:rgba(0,0,0,.55);white-space:nowrap" aria-label="Back to all demos">&#8249; Demos</a><h1 id="title"><span id="tFloor">CSS building</span><small id="tSub"></small></h1>
+  <button class="ui" id="btnBack" type="button" hidden>&#8249; Back to tour</button>
   <span class="chip">Test build</span>
   <button class="ui" id="hd" type="button" aria-pressed="false" title="Load the detailed version of each floor. Slower on phones.">HD</button>
 </header>
 <nav id="levels" aria-label="Floors"></nav>
 <div id="map"></div>
+<button class="ui" id="roam" type="button">Free roam</button>
+<div id="freeUI" hidden>
+  <div class="stick" id="stickL" role="img" aria-label="Move joystick. Keyboard: W A S D."><em>Move</em><i></i></div>
+  <div class="alt" role="group" aria-label="Height">
+    <button id="btnUp" type="button" aria-label="Move up">&#9650;</button>
+    <button id="btnDown" type="button" aria-label="Move down">&#9660;</button>
+  </div>
+  <div class="stick" id="stickR" role="img" aria-label="Look joystick. Keyboard: arrow keys."><em>Look</em><i></i></div>
+</div>
 <div id="hint">Drag to look around. Tap a circle on the floor to move. Up and Down take the stairs.</div>
 <div class="bar" id="bottom">
   <button class="ui" id="prev" type="button" aria-label="Previous stop">&#8249; Prev</button>
@@ -216,7 +243,7 @@ function frame(now){
     cam.pos=add(anim.from.pos,mul(sub(anim.to.pos,anim.from.pos),s));
     const A=toYP(sub(anim.from.target,anim.from.pos)),B=toYP(sub(anim.to.target,anim.to.pos));let dy=B[0]-A[0];dy-=2*Math.PI*Math.round(dy/(2*Math.PI));
     cam.target=add(cam.pos,mul(fromYP(A[0]+dy*s,A[1]+(B[1]-A[1])*s),LOOKD));if(t>=1){const r=anim.resolve;anim=null;if(r)r()}}
-  drawSpots();
+  drawSpots();roamStep(now);
   sendView(false);
   gl.uniformMatrix4fv(uProj,false,projMat());gl.uniformMatrix4fv(uView,false,viewMat());gl.uniform2fv(uFocal,[F,F]);gl.uniform2fv(uVp,[W,H]);
   gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
@@ -264,7 +291,7 @@ const rideP=(path,dur)=>new Promise(resolve=>{ride={path,t0:performance.now(),du
 const linkFor=(from,to)=>views.links.find(l=>l.from===from&&l.to===to);
 /* ---------- stops, floor plan, stairs ---------- */
 const $=id=>document.getElementById(id);
-let floor=null,rideTarget=null,cur=0,hops=[],spotEls=[],riding=null;
+let floor=null,rideTarget=null,cur=0,hops=[],spotEls=[],riding=null,mode='tour';
 views.scenes.forEach(s=>{if(!s.stops)return;s.adj=s.stops.map(()=>[]);s.edges.forEach(([i,j])=>{s.adj[i].push(j);s.adj[j].push(i)})});
 const ST=()=>SC[floor].stops;
 function bfs(from){const s=SC[floor],d=s.stops.map(()=>-1),prev=s.stops.map(()=>-1);d[from]=0;const q=[from];
@@ -293,7 +320,7 @@ function drawMe(){
   const key=x.toFixed(1)+' '+y.toFixed(1)+' '+a.toFixed(0);if(key!==meKey){meKey=key;me.setAttribute('transform','translate('+x.toFixed(1)+' '+y.toFixed(1)+') rotate('+a.toFixed(0)+')')}}
 /* Called every frame: put each nearby stop's circle on the floor where it belongs in the picture. */
 function drawSpots(){
-  const box=$('spots'),on=!busy&&!!scene&&scene.slug===floor;if(box.hidden===on)box.hidden=!on;const mp=$('map'),mv=!!scene&&scene.slug===floor;if(mp.hidden===mv)mp.hidden=!mv;drawMe();if(!on)return;
+  const box=$('spots'),on=!busy&&mode==='tour'&&!!scene&&scene.slug===floor;if(box.hidden===on)box.hidden=!on;const mp=$('map'),mv=!!scene&&scene.slug===floor;if(mp.hidden===mv)mp.hidden=!mv;drawMe();if(!on)return;
   const R=camR(),x=[R[0][0],R[1][0],R[2][0]],y=[R[0][1],R[1][1],R[2][1]],z=[R[0][2],R[1][2],R[2][2]];
   const cw=canvas.clientWidth,ch=canvas.clientHeight,f=F*cw/W,hc=scene.camHeight;
   for(let i=0;i<spotEls.length;i++){const el=spotEls[i];let vis=false;
@@ -309,7 +336,7 @@ function paint(){
   $('goUp').disabled=busy||i>=FLOORS.length-1;$('goDown').disabled=busy||i<=0;$('prev').disabled=busy||cur<=0;$('next').disabled=busy||cur>=n-1;
   [...document.querySelectorAll('#levels button')].forEach(b=>{b.setAttribute('aria-pressed',b.dataset.floor===floor);b.disabled=busy});
   const hd=$('hd');hd.disabled=busy;hd.setAttribute('aria-pressed',quality==='full');
-  $('tFloor').textContent=SC[floor].label;$('tSub').textContent=riding||('Stop '+(cur+1)+' of '+n+(views.place?' · '+views.place:''));
+  $('roam').disabled=busy;$('tFloor').textContent=SC[floor].label;$('tSub').textContent=riding||(mode==='free'?'Free roam'+(views.place?' · '+views.place:''):'Stop '+(cur+1)+' of '+n+(views.place?' · '+views.place:''));
   const de=document.documentElement;de.dataset.floor=floor;de.dataset.busy=busy?'1':'0';de.dataset.stop=cur}
 /* Move along the walked path from stop to stop. If you are already looking roughly the way you are going (you tapped a
    circle in front of you) the view does not turn at all; otherwise it turns once, gently, to face the way you arrive. */
@@ -324,7 +351,7 @@ async function moveAlong(to){
     await rideP(path,Math.min(Math.max(480*n,700),2600)+(dy?350:0))}
   cur=to;hopsFrom()}
 async function goStop(j){
-  if(busy||j===cur||j<0||j>=ST().length)return;busy=true;anim=null;paint();await moveAlong(j);busy=false;paint()}
+  if(busy||mode!=='tour'||j===cur||j<0||j>=ST().length)return;busy=true;anim=null;paint();await moveAlong(j);busy=false;paint()}
 /* One stair ride: walk to the stair door on this floor, turn once to face the way you will land, switch to the stairwell
    splat at the same physical spot, glide the recorded path without turning, switch to the next floor at the spot where it ends. */
 async function rideLink(l){
@@ -337,7 +364,7 @@ async function rideLink(l){
   if(l.to===rideTarget){await flyP(l.land,1100);cur=SC[floor].land}else cur=nearestStop(cam.pos);
   hopsFrom();riding=null}
 async function goTo(target){
-  if(busy||target===floor||!SC[target])return;busy=true;anim=null;paint();
+  if(mode!=='tour'||busy||target===floor||!SC[target])return;busy=true;anim=null;paint();
   try{let i=FLOORS.indexOf(floor);const j=FLOORS.indexOf(target),step=j>i?1:-1;
     rideTarget=target;while(i!==j){await rideLink(linkFor(FLOORS[i],FLOORS[i+step]));i+=step}}
   catch(err){fail('The next floor did not load ('+err.message+'). Reload the page to try again.')}
@@ -350,7 +377,52 @@ async function setQuality(q){
   try{await show(floor,{pos:cam.pos.slice(),target:cam.target.slice()},f=>{barFill.style.width=(100*f).toFixed(0)+'%'});statusEl.hidden=true}
   catch(err){fail('The 3D file did not load ('+err.message+'). Reload the page to try again.')}
   busy=false;paint();warm()}
+/* ---------- free roam ---------- */
+/* Two joysticks: the left one walks, the right one turns the camera. You stay near the walked route of the floor you are on,
+   because the 3D model falls apart away from where the camera went. */
+function makeStick(el){const knob=el.querySelector('i');const st={x:0,y:0,id:null,reset(){st.x=st.y=0;st.id=null;knob.style.transform='';el.classList.remove('on')}};
+  function upd(e){const r=el.getBoundingClientRect(),R=r.width/2-18;let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const d=Math.hypot(dx,dy);
+    if(d>R){dx*=R/d;dy*=R/d}knob.style.transform='translate('+dx+'px,'+dy+'px)';
+    let nx=dx/R,ny=dy/R;const m=Math.hypot(nx,ny);if(m<0.12){nx=ny=0}else{const k=(m-0.12)/(0.88*m);nx*=k;ny*=k}st.x=nx;st.y=ny}
+  el.addEventListener('pointerdown',e=>{if(st.id!==null)return;$('freeUI').classList.add('used');st.id=e.pointerId;el.setPointerCapture(e.pointerId);el.classList.add('on');upd(e);e.preventDefault()});
+  el.addEventListener('pointermove',e=>{if(e.pointerId===st.id)upd(e)});
+  const end=e=>{if(e.pointerId===st.id)st.reset()};el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);el.addEventListener('lostpointercapture',end);
+  el.addEventListener('contextmenu',e=>e.preventDefault());return st}
+const stickL=makeStick($('stickL')),stickR=makeStick($('stickR')),held=new Set();let vert=0,lastT=0;
+function resetSticks(){stickL.reset();stickR.reset();held.clear();vert=0;$('btnUp').classList.remove('on');$('btnDown').classList.remove('on')}
+for(const [id,v] of [['btnUp',1],['btnDown',-1]]){const b=$(id);
+  b.addEventListener('pointerdown',e=>{vert=v;b.classList.add('on');b.setPointerCapture(e.pointerId);e.preventDefault()});
+  const end=()=>{if(vert===v)vert=0;b.classList.remove('on')};b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);b.addEventListener('lostpointercapture',end);
+  b.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){vert=v;e.preventDefault()}});b.addEventListener('keyup',()=>{if(vert===v)vert=0})}
+window.addEventListener('keydown',e=>{if(mode==='free'&&!e.target.closest('button'))held.add(e.key.toLowerCase())});
+window.addEventListener('keyup',e=>held.delete(e.key.toLowerCase()));
+window.addEventListener('blur',resetSticks);document.addEventListener('visibilitychange',resetSticks);
+/* Nearest point of the walked route (the stops and the links between them), ignoring height. */
+function nearRoute(p){const s=SC[floor],u=norm(UP),flat=v=>sub(v,mul(u,dot(v,u)));let best=null,bd=1e9;
+  const tryPt=q=>{const d=len(flat(sub(p,q)));if(d<bd){bd=d;best=q}};
+  s.stops.forEach(t=>tryPt(t.pos));
+  s.edges.forEach(([i,j])=>{const a=s.stops[i].pos,ab=sub(s.stops[j].pos,a),h=flat(ab),L=dot(h,h);if(L<1e-9)return;const k=Math.max(0,Math.min(1,dot(flat(sub(p,a)),h)/L));tryPt(add(a,mul(ab,k)))});
+  return {q:best,d:bd}}
+function roamStep(now){
+  const dt=Math.min((now-lastT)/1000,0.1)||0;lastT=now;if(mode!=='free'||busy||!scene||scene.slug!==floor)return;
+  let yaw=-stickR.x,pitch=-stickR.y;if(held.has('arrowleft'))yaw+=0.8;if(held.has('arrowright'))yaw-=0.8;if(held.has('arrowup'))pitch+=0.7;if(held.has('arrowdown'))pitch-=0.7;
+  if(yaw||pitch)look(yaw*1.4*dt/zoom,pitch*1.0*dt/zoom);
+  let fw=-stickL.y,rt=stickL.x,upv=vert;if(held.has('w'))fw+=1;if(held.has('s'))fw-=1;if(held.has('d'))rt+=1;if(held.has('a'))rt-=1;if(held.has('e'))upv+=1;if(held.has('q'))upv-=1;
+  if(!(fw||rt||upv))return;
+  const hc=scene.camHeight,u=norm(UP),d=sub(cam.target,cam.pos);let f=sub(d,mul(u,dot(d,u)));f=norm(f);const r=norm(cross(f,u));
+  let p=add(cam.pos,add(add(mul(f,fw*0.75*hc*dt),mul(r,rt*0.6*hc*dt)),mul(u,upv*0.4*hc*dt)));
+  const lim=(scene.roamRadius||0.9)*hc,n=nearRoute(p);
+  if(n.d>lim){const off=sub(p,n.q),h=dot(off,u),fl=sub(off,mul(u,h));p=add(n.q,add(mul(fl,lim/n.d),mul(u,h)))}   /* slide along the edge of the allowed strip */
+  const h=dot(sub(p,n.q),u),hi=(scene.roamUp||0.18)*hc,lo=-0.55*hc;if(h>hi)p=add(p,mul(u,hi-h));if(h<lo)p=add(p,mul(u,lo-h));
+  cam.pos=p;cam.target=add(p,d)}
+async function setMode(m){
+  if(busy||m===mode)return;
+  if(m==='free'){mode='free';document.body.classList.add('free');$('freeUI').hidden=false;$('freeUI').classList.remove('used');$('btnBack').hidden=false;touched();paint();return}
+  resetSticks();busy=true;paint();const j=nearestStop(cam.pos),d=sub(cam.target,cam.pos),p=ST()[j].pos;
+  await flyP({pos:p,target:add(p,d)},Math.min(300+len(sub(p,cam.pos))/scene.camHeight*350,1200));
+  cur=j;hopsFrom();mode='tour';document.body.classList.remove('free');$('freeUI').hidden=true;$('btnBack').hidden=true;busy=false;paint()}
 async function init(){
+  $('roam').addEventListener('click',()=>setMode('free'));$('btnBack').addEventListener('click',()=>setMode('tour'));
   const lv=$('levels');if(FLOORS.length<2){lv.hidden=true;$('goUp').hidden=true;$('goDown').hidden=true}
   if(views.hint)$('hint').textContent=views.hint;
   FLOORS.slice().reverse().forEach(slug=>{const b=document.createElement('button');b.type='button';b.textContent=SC[slug].label.split(' ')[0];b.dataset.floor=slug;
@@ -370,7 +442,7 @@ async function init(){
   statusText.textContent='Loading the '+s.label.toLowerCase()+'…';
   try{await show(floor,cam,f=>{barFill.style.width=(100*f).toFixed(0)+'%'})}catch(err){fail('The 3D file did not load ('+err.message+'). Reload the page to try again.');return}
   busy=false;paint();warm()}
-window.cssFloors={goTo,goStop,look,peek:(s,c)=>show(s,c),state:()=>({floor,busy,quality,cur,stops:ST().length,scene:scene&&scene.slug,cam})};
+window.cssFloors={goTo,goStop,look,setMode,peek:(s,c)=>show(s,c),state:()=>({floor,busy,quality,cur,mode,stops:ST().length,scene:scene&&scene.slug,cam})};
 init();
 })();
 </script>
