@@ -69,6 +69,10 @@ button.ui.go:disabled{background:rgba(0,0,0,.55)}
 body.free #bottom,body.free #roam,body.free #levels,body.free #hint,body.free #spots{display:none!important}
 body.free #map{bottom:auto;top:calc(max(8px,env(safe-area-inset-top)) + 64px)}
 @media (max-height:480px){.stick{width:92px;height:92px}.alt{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 118px)}}
+#fade{position:fixed;inset:0;z-index:30;background:#000;opacity:0;transition:opacity .35s;pointer-events:none}#fade.on{opacity:1}
+#exit{position:fixed;left:0;top:0;z-index:3;width:128px;height:44px;padding:0;background:rgba(190,22,55,.95);border:2px solid #fff;font-weight:700}
+#exitFix{position:fixed;z-index:2;left:max(10px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 64px)}
+body.free #exitFix{display:none!important}
 [hidden]{display:none!important}
 @media (max-width:520px){body.free .chip,body.free #hd{display:none}#map{width:112px}#hint{padding-right:130px}button.ui{padding:0 11px;font-size:14px}#title{font-size:16px}}
 @media (prefers-reduced-motion:reduce){.pbar i,#hint{transition:none}}
@@ -85,6 +89,9 @@ body.free #map{bottom:auto;top:calc(max(8px,env(safe-area-inset-top)) + 64px)}
 <nav id="levels" aria-label="Floors"></nav>
 <div id="map"></div>
 <button class="ui" id="roam" type="button">Free roam</button>
+<button class="ui" id="exit" type="button" hidden>&#8249; Go outside</button>
+<button class="ui" id="exitFix" type="button" hidden>&#8249; Go outside</button>
+<div id="fade"></div>
 <div id="freeUI" hidden>
   <div class="stick" id="stickL" role="img" aria-label="Move joystick. Keyboard: W A S D."><em>Move</em><i></i></div>
   <div class="alt" role="group" aria-label="Height">
@@ -243,7 +250,7 @@ function frame(now){
     cam.pos=add(anim.from.pos,mul(sub(anim.to.pos,anim.from.pos),s));
     const A=toYP(sub(anim.from.target,anim.from.pos)),B=toYP(sub(anim.to.target,anim.to.pos));let dy=B[0]-A[0];dy-=2*Math.PI*Math.round(dy/(2*Math.PI));
     cam.target=add(cam.pos,mul(fromYP(A[0]+dy*s,A[1]+(B[1]-A[1])*s),LOOKD));if(t>=1){const r=anim.resolve;anim=null;if(r)r()}}
-  drawSpots();roamStep(now);
+  drawSpots();drawExit();roamStep(now);
   sendView(false);
   gl.uniformMatrix4fv(uProj,false,projMat());gl.uniformMatrix4fv(uView,false,viewMat());gl.uniform2fv(uFocal,[F,F]);gl.uniform2fv(uVp,[W,H]);
   gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
@@ -421,7 +428,20 @@ async function setMode(m){
   resetSticks();busy=true;paint();const j=nearestStop(cam.pos),d=sub(cam.target,cam.pos),p=ST()[j].pos;
   await flyP({pos:p,target:add(p,d)},Math.min(300+len(sub(p,cam.pos))/scene.camHeight*350,1200));
   cur=j;hopsFrom();mode='tour';document.body.classList.remove('free');$('freeUI').hidden=true;$('btnBack').hidden=true;busy=false;paint()}
+/* ---------- link to the outside tour ---------- */
+/* Only on the hosted site, which sets window.CSS_LINK. The entry door is behind the first stop of the middle floor. */
+const LINK=window.CSS_LINK||null,EXIT={floor:'middle',stop:0},fromOut=!!LINK&&/[?&]from=outside/.test(location.search);let leaving=false;
+function inward(s){const u=norm(s.upN),p=s.stops[EXIT.stop].pos;let d=sub(s.stops[EXIT.stop+1].pos,p);return norm(sub(d,mul(u,dot(d,u))))}
+function drawExit(){const el=$('exit'),fx=$('exitFix');let ok=!!LINK&&!leaving&&!busy&&!!scene&&scene.slug===floor&&floor===EXIT.floor,vis=ok;
+  if(vis){const hc=scene.camHeight,door=add(scene.stops[EXIT.stop].pos,mul(inward(SC[floor]),-1.1*hc)),R=camR(),v=sub(door,cam.pos),zc=dot(v,[R[0][2],R[1][2],R[2][2]]);
+    vis=zc>0.2*hc&&len(v)<3.5*hc;if(vis){const cw=canvas.clientWidth,ch=canvas.clientHeight,f=F*cw/W,sx=cw/2+dot(v,[R[0][0],R[1][0],R[2][0]])/zc*f,sy=ch/2+dot(v,[R[0][1],R[1][1],R[2][1]])/zc*f;
+      vis=sx>66&&sx<cw-66&&sy>110&&sy<ch-120;if(vis)el.style.transform='translate('+(sx-64).toFixed(1)+'px,'+(sy-22).toFixed(1)+'px)'}}
+  if(el.hidden===vis)el.hidden=!vis;const fv=ok&&mode==='tour'&&cur===EXIT.stop&&!vis;if(fx.hidden===fv)fx.hidden=!fv}
+function leave(){if(leaving||!LINK)return;leaving=true;$('fade').classList.add('on');setTimeout(()=>{location.href=LINK},380)}
+window.addEventListener('pageshow',e=>{if(e.persisted){leaving=false;$('fade').classList.remove('on')}});
 async function init(){
+  $('exit').addEventListener('click',leave);$('exitFix').addEventListener('click',leave);
+  if(fromOut){const f=$('fade');f.style.transition='none';f.classList.add('on')}
   $('roam').addEventListener('click',()=>setMode('free'));$('btnBack').addEventListener('click',()=>setMode('tour'));
   const lv=$('levels');if(FLOORS.length<2){lv.hidden=true;$('goUp').hidden=true;$('goDown').hidden=true}
   if(views.hint)$('hint').textContent=views.hint;
@@ -436,12 +456,13 @@ async function init(){
   let q=null;try{q=localStorage.getItem('cssOutsideQuality')}catch(e){}
   if(!QUALITIES.includes(q)||!available(q))q=(matchMedia('(pointer: coarse)').matches||Math.min(screen.width,screen.height)<700)?'lite':'full';
   if(!available(q))q=QUALITIES.find(available);quality=q;
-  floor=views.start;const s=SC[floor];cur=s.startStop;UP=s.upN;adopt();hopsFrom();
+  floor=fromOut?EXIT.floor:views.start;const s=SC[floor];cur=fromOut?EXIT.stop:s.startStop;UP=s.upN;adopt();hopsFrom();
   cam={pos:s.startView.pos.slice(),target:s.startView.target.slice()};
+  if(fromOut){const p=s.stops[EXIT.stop].pos;cam={pos:p.slice(),target:add(p,mul(inward(s),len(sub(s.startView.target,s.startView.pos))))}}
   busy=true;paint();resize();requestAnimationFrame(frame);
   statusText.textContent='Loading the '+s.label.toLowerCase()+'…';
   try{await show(floor,cam,f=>{barFill.style.width=(100*f).toFixed(0)+'%'})}catch(err){fail('The 3D file did not load ('+err.message+'). Reload the page to try again.');return}
-  busy=false;paint();warm()}
+  busy=false;paint();warm();if(fromOut){const f=$('fade');f.style.transition='';f.classList.remove('on')}}
 window.cssFloors={goTo,goStop,look,setMode,peek:(s,c)=>show(s,c),state:()=>({floor,busy,quality,cur,mode,stops:ST().length,scene:scene&&scene.slug,cam})};
 init();
 })();

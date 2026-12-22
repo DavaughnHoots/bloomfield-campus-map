@@ -25,6 +25,9 @@ body{margin:0;background:var(--ink);color:var(--text);font-family:var(--body);fo
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;
   background:radial-gradient(120% 90% at 50% 20%,#3a4f66 0%,#1a222c 55%,var(--ink) 100%)}
 #gl:active{cursor:grabbing}
+#fade{position:fixed;inset:0;z-index:30;background:#000;opacity:0;transition:opacity .35s;pointer-events:none}#fade.on{opacity:1}
+#door{position:fixed;left:0;top:0;z-index:5;margin:-22px 0 0 -64px;width:128px;height:44px;padding:0;border:2px solid #fff;border-radius:999px;background:var(--red);color:#fff;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.5);touch-action:manipulation}
+#door:hover{background:var(--red)}
 [hidden]{display:none!important}
 
 button{font:500 .88rem/1 var(--body);color:var(--text);background:rgba(255,255,255,.07);border:1px solid var(--line);
@@ -119,6 +122,8 @@ button:disabled{opacity:.45;cursor:default}
 
 <canvas id="gl" aria-label="3D view of the outside of the Center for Student Success building. Drag to look around."></canvas>
 <div id="overlay"></div>
+<button id="door" type="button" hidden>Go inside &#8250;</button>
+<div id="fade"></div>
 
 <header class="top">
   <a href="../index.html#tours" aria-label="Back to all demos" style="pointer-events:auto;color:#fff;text-decoration:none;font:500 .85rem/1 Roboto,Arial,sans-serif;min-height:40px;display:inline-flex;align-items:center;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(18,20,24,.7);white-space:nowrap">&#8249; Demos</a>
@@ -407,6 +412,13 @@ function placePins(now){
       if(vis&&doOccl&&!k.down){const hit=surfaceDepth(cam.pos,norm(sub(p.pos,cam.pos)),d)<=d*0.82;k.miss=hit?k.miss+1:0;k.clear=k.miss<2}
       vis=vis&&k.clear}
     if(vis){k.sx=s.x;k.sy=s.y;k.el.style.transform='translate('+s.x.toFixed(1)+'px,'+s.y.toFixed(1)+'px)'}k.vis=vis;k.el.hidden=!vis}}
+/* Link to the inside tour: a marker on the entrance door (stop 1). Coordinates read with the page's own depth probe. */
+const DOOR=[-2.55,-0.03,1.65],INSIDE='../css-floors/?from=outside';let leaving=false;
+function placeDoor(){const el=$('door');let vis=ready&&!leaving&&area==='entrance'&&$('more').hidden&&$('info').hidden,s=null;
+  if(vis){vis=len(sub(DOOR,cam.pos))<4.5;if(vis){s=project(DOOR);vis=!!s&&s.x>66&&s.x<cssW-66&&s.y>70&&s.y<cssH-30}}
+  if(vis)el.style.transform='translate('+s.x.toFixed(1)+'px,'+s.y.toFixed(1)+'px)';if(el.hidden===vis)el.hidden=!vis}
+function leave(href){if(leaving)return;leaving=true;$('fade').classList.add('on');setTimeout(()=>{location.href=href},380)}
+window.addEventListener('pageshow',e=>{if(e.persisted){leaving=false;$('fade').classList.remove('on')}});
 function pinAt(x,y){let best=null,bd=34;for(const k of pins){if(!k.vis)continue;const d=Math.hypot(k.sx-x,k.sy-y);if(d<bd){bd=d;best=k}}return best}
 function updateCard(){const s=STOPS[stopIdx];$('stopCount').textContent='Stop '+(stopIdx+1)+' of '+STOPS.length;$('stopName').textContent=s.label}
 function goTo(j){stopIdx=(j+STOPS.length)%STOPS.length;const s=STOPS[stopIdx];setZoom(1);flyTo(s);buildArrows();updateCard();
@@ -499,7 +511,7 @@ function step(now){
       if(held.has('w'))fw+=1;if(held.has('s'))fw-=1;if(held.has('d'))rt+=1;if(held.has('a'))rt-=1;if(held.has('e'))up+=1;if(held.has('q'))up-=1;
       if(fw||rt||up)move(fw*0.55*dt,rt*0.45*dt,up*0.35*dt)}
   }
-  placeArrows();placePins(now)}
+  placeArrows();placePins(now);placeDoor()}
 function draw(){
   sendView(false);
   gl.uniformMatrix4fv(uProj,false,projMat());gl.uniformMatrix4fv(uView,false,viewMat());gl.uniform2fv(uFocal,[F,F]);gl.uniform2fv(uVp,[W,H]);
@@ -531,6 +543,10 @@ function init(){
   if(q!=='lite'&&q!=='full')q=(matchMedia('(pointer: coarse)').matches||Math.min(screen.width,screen.height)<700)?'lite':'full';
   $('q-lite').addEventListener('click',()=>load('lite'));$('q-full').addEventListener('click',()=>load('full'));
   const s=STOPS[0];cam={pos:s.pos.slice(),target:add(s.pos,norm(sub(s.target,s.pos)))};
+  $('door').addEventListener('click',()=>leave(INSIDE));
+  if(/[?&]from=inside/.test(location.search)){   /* arriving from the inside tour: stand at the entrance, looking along the building toward the courtyard (nothing was filmed facing away from it) */
+    const u=norm(UP_VEC);let d=sub(STOPS[1].pos,s.pos);d=norm(sub(d,mul(u,dot(d,u))));cam.target=add(s.pos,d);
+    const f=$('fade');f.style.transition='none';f.classList.add('on');const iv=setInterval(()=>{if(ready){clearInterval(iv);f.style.transition='';f.classList.remove('on')}},100)}
   buildArrows();buildPins();updateCard();quality=q;resize();requestAnimationFrame(frame);load(q);
   let seen=null;try{seen=localStorage.getItem('tourHint');localStorage.setItem('tourHint','1')}catch(e){}
   if(!seen&&!EDIT)toast('Tap an arrow to move. Drag to look around. Tap an i for information.');
