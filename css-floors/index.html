@@ -70,7 +70,10 @@ button.ui.go:disabled{background:rgba(0,0,0,.55)}
 body.free #bottom,body.free #roam,body.free #levels,body.free #hint,body.free #spots{display:none!important}
 body.free #map{bottom:auto;top:calc(max(8px,env(safe-area-inset-top)) + 64px)}
 @media (max-height:480px){.stick{width:92px;height:92px}.alt{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 118px)}}
-#fade{position:fixed;inset:0;z-index:30;background:#000;opacity:0;transition:opacity .35s;pointer-events:none}#fade.on{opacity:1}
+#fade{position:fixed;inset:0;z-index:30;background:#0d0f12;opacity:0;transition:opacity .35s;pointer-events:none;display:grid;place-items:center}#fade.on{opacity:1}
+#fade div{display:grid;gap:16px;justify-items:center;color:#fff;font-size:16px;font-weight:600;text-align:center;padding:0 24px}
+#fade i{width:46px;height:46px;border-radius:50%;border:4px solid rgba(255,255,255,.25);border-top-color:#fff;animation:fadespin .9s linear infinite}
+@keyframes fadespin{to{transform:rotate(360deg)}}
 #exit{position:fixed;left:0;top:0;z-index:3;width:128px;height:44px;padding:0;background:rgba(190,22,55,.95);border:2px solid #fff;font-weight:700}
 #exitFix{position:fixed;z-index:2;left:max(10px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 64px)}
 body.free #exitFix{display:none!important}
@@ -92,7 +95,7 @@ body.free #exitFix{display:none!important}
 <button class="ui" id="roam" type="button">Free roam</button>
 <button class="ui" id="exit" type="button" hidden>&#8249; Go outside</button>
 <button class="ui" id="exitFix" type="button" hidden>&#8249; Go outside</button>
-<div id="fade"></div>
+<div id="fade" role="status"><div><i></i><span id="fadeText">Going outside…</span></div></div>
 <div id="freeUI" hidden>
   <div class="stick" id="stickL" role="img" aria-label="Move joystick. Keyboard: W A S D."><em>Move</em><i></i></div>
   <div class="alt" role="group" aria-label="Height">
@@ -442,7 +445,7 @@ function leave(){if(leaving||!LINK)return;leaving=true;$('fade').classList.add('
 window.addEventListener('pageshow',e=>{if(e.persisted){leaving=false;$('fade').classList.remove('on')}});
 async function init(){
   $('exit').addEventListener('click',leave);$('exitFix').addEventListener('click',leave);
-  if(fromOut){const f=$('fade');f.style.transition='none';f.classList.add('on')}
+  if(fromOut){const f=$('fade');$('fadeText').textContent='Loading the inside tour…';f.style.transition='none';f.classList.add('on')}
   $('roam').addEventListener('click',()=>setMode('free'));$('btnBack').addEventListener('click',()=>setMode('tour'));
   const lv=$('levels');if(FLOORS.length<2){lv.hidden=true;$('goUp').hidden=true;$('goDown').hidden=true}
   if(views.hint)$('hint').textContent=views.hint;
@@ -463,7 +466,7 @@ async function init(){
   busy=true;paint();resize();requestAnimationFrame(frame);
   statusText.textContent='Loading the '+s.label.toLowerCase()+'…';
   try{await show(floor,cam,f=>{barFill.style.width=(100*f).toFixed(0)+'%'})}catch(err){fail('The 3D file did not load ('+err.message+'). Reload the page to try again.');return}
-  busy=false;paint();warm();if(fromOut){const f=$('fade');f.style.transition='';f.classList.remove('on')}}
+  busy=false;paint();warm();if(fromOut){const f=$('fade');f.style.transition='';f.classList.remove('on');setTimeout(()=>{$('fadeText').textContent='Going outside…'},400)}}
 window.cssFloors={goTo,goStop,look,setMode,peek:(s,c)=>show(s,c),state:()=>({floor,busy,quality,cur,mode,stops:ST().length,scene:scene&&scene.slug,cam})};
 init();
 })();
