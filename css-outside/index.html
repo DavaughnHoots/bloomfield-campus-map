@@ -28,6 +28,9 @@ body{margin:0;background:var(--ink);color:var(--text);font-family:var(--body);fo
 #fade{position:fixed;inset:0;z-index:30;background:#0d0f12;opacity:0;transition:opacity .35s;pointer-events:none;display:grid;place-items:center}#fade.on{opacity:1}
 #fade div{display:grid;gap:16px;justify-items:center;color:#fff;font-size:16px;font-weight:600;text-align:center;padding:0 24px}
 #fade i{width:46px;height:46px;border-radius:50%;border:4px solid rgba(255,255,255,.25);border-top-color:#fff;animation:fadespin .9s linear infinite}
+#fade.logo{background:#fff}#fade.logo i{display:none}#fade.logo span{color:#333;font-size:14px}
+#fade #lg{position:relative;width:min(300px,76vw);padding:0;display:none!important}#fade.logo #lg{display:block!important}#lg img{display:block;width:100%;height:auto}
+#lg b{position:absolute;background:#fff;opacity:.86;transition:opacity .3s}
 @keyframes fadespin{to{transform:rotate(360deg)}}
 #door{position:fixed;left:0;top:0;z-index:5;margin:-22px 0 0 -64px;width:128px;height:44px;padding:0;border:2px solid #fff;border-radius:999px;background:var(--red);color:#fff;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.5);touch-action:manipulation}
 #door:hover{background:var(--red)}
@@ -416,6 +419,15 @@ function placePins(now){
       vis=vis&&k.clear}
     if(vis){k.sx=s.x;k.sy=s.y;k.el.style.transform='translate('+s.x.toFixed(1)+'px,'+s.y.toFixed(1)+'px)'}k.vis=vis;k.el.hidden=!vis}}
 /* Link to the inside tour: a marker on the entrance door (stop 1). Coordinates read with the page's own depth probe. */
+/* Loading logo: the official PNG is drawn unchanged; a white cover over each letter fades away as the download advances,
+   left to right, top line first. The last letter (with the side lines and TM) appears only when the tour is ready. */
+const LG={src:'../bloomfield-bears-color-full-name.png',w:719,h:419,boxes:[[0,275,37,315],[42,275,72,315],[77,275,111,315],[119,275,154,315],[160,275,206,315],[213,275,243,315],[246,275,260,315],[267,275,298,315],[302,275,332,315],[334,275,370,315],[412,275,445,315],[451,275,485,315],[492,275,522,315],[527,275,557,315],[561,275,593,315],[599,275,634,315],[638,275,669,315],[166,326,220,384],[242,326,288,384],[306,326,367,384],[385,326,440,384],[459,326,504,384]],extra:[[1,327,153,333],[516,327,668,333],[674,358,711,375]]};const lgCov=[];
+function lgBuild(){if(!LG.src)return;const f=$('fade'),box=document.createElement('div'),img=new Image();box.id='lg';img.alt='Bloomfield College Bears';
+  img.onload=()=>f.classList.add('logo');img.src=LG.src;box.appendChild(img);
+  const mk=(b,g)=>{const c=document.createElement('b');c.style.cssText='left:'+((b[0]-1)/LG.w*100)+'%;top:'+((b[1]-1)/LG.h*100)+'%;width:'+((b[2]-b[0]+2)/LG.w*100)+'%;height:'+((b[3]-b[1]+2)/LG.h*100)+'%';box.appendChild(c);lgCov.push({c,g})};
+  LG.boxes.forEach((b,i)=>mk(b,i));LG.extra.forEach(b=>mk(b,LG.boxes.length-1));f.firstElementChild.prepend(box)}
+function lgStep(frac,done){const n=LG.boxes.length,k=done?n:Math.min(n-1,Math.floor(Math.max(0,frac)*(n-1)));lgCov.forEach(o=>{o.c.style.opacity=o.g<k?'0':''})}
+let loadFrac=0;
 const DOOR=[-2.55,-0.03,1.65],INSIDE='../css-floors/?from=outside';let leaving=false;
 function placeDoor(){const el=$('door');let vis=ready&&!leaving&&area==='entrance'&&$('more').hidden&&$('info').hidden,s=null;
   if(vis){vis=len(sub(DOOR,cam.pos))<4.5;if(vis){s=project(DOOR);vis=!!s&&s.x>66&&s.x<cssW-66&&s.y>70&&s.y<cssH-30}}
@@ -531,7 +543,7 @@ async function load(which){
   statusEl.hidden=false;statusText.className='';statusText.textContent='Loading '+AREAS[area].label+'…';barFill.style.width='0';barFill.parentNode.hidden=false;ready=false;
   try{const res=await fetch(area+'-'+which+'.splat.b64.txt');if(!res.ok)throw new Error('HTTP '+res.status);
     const total=+res.headers.get('content-length')||n0*32*4/3;const reader=res.body.getReader();const chunks=[];let got=0;
-    for(;;){const {done,value}=await reader.read();if(done)break;if(my!==loadGen){reader.cancel();return}chunks.push(value);got+=value.length;barFill.style.width=Math.min(100,100*got/total).toFixed(0)+'%'}
+    for(;;){const {done,value}=await reader.read();if(done)break;if(my!==loadGen){reader.cancel();return}chunks.push(value);got+=value.length;loadFrac=got/total;barFill.style.width=Math.min(100,100*got/total).toFixed(0)+'%'}
     if(my!==loadGen)return;
     const raw=new Uint8Array(got);let o=0;for(const c of chunks){raw.set(c,o);o+=c.length}
     const bin=atob(new TextDecoder().decode(raw).trim());const n=Math.floor(bin.length/32);const buf=new Uint8Array(n*32);for(let i=0;i<buf.length;i++)buf[i]=bin.charCodeAt(i);
@@ -546,10 +558,10 @@ function init(){
   if(q!=='lite'&&q!=='full')q=(matchMedia('(pointer: coarse)').matches||Math.min(screen.width,screen.height)<700)?'lite':'full';
   $('q-lite').addEventListener('click',()=>load('lite'));$('q-full').addEventListener('click',()=>load('full'));
   const s=STOPS[0];cam={pos:s.pos.slice(),target:add(s.pos,norm(sub(s.target,s.pos)))};
-  $('door').addEventListener('click',()=>leave(INSIDE));
+  lgBuild();$('door').addEventListener('click',()=>leave(INSIDE));
   if(/[?&]from=inside/.test(location.search)){   /* arriving from the inside tour: stand at the entrance, looking along the building toward the courtyard (nothing was filmed facing away from it) */
     const u=norm(UP_VEC);let d=sub(STOPS[1].pos,s.pos);d=norm(sub(d,mul(u,dot(d,u))));cam.target=add(s.pos,d);
-    const f=$('fade');$('fadeText').textContent='Loading the outside tour…';f.style.transition='none';f.classList.add('on');const iv=setInterval(()=>{if(ready){clearInterval(iv);f.style.transition='';f.classList.remove('on');setTimeout(()=>{$('fadeText').textContent='Going inside…'},400)}},100)}
+    const f=$('fade');$('fadeText').textContent='Loading the outside tour…';f.style.transition='none';f.classList.add('on');const iv=setInterval(()=>{lgStep(loadFrac,ready);if(ready){clearInterval(iv);setTimeout(()=>{f.style.transition='';f.classList.remove('on');setTimeout(()=>{$('fadeText').textContent='Going inside…';lgStep(0)},400)},600)}},100)}
   buildArrows();buildPins();updateCard();quality=q;resize();requestAnimationFrame(frame);load(q);
   let seen=null;try{seen=localStorage.getItem('tourHint');localStorage.setItem('tourHint','1')}catch(e){}
   if(!seen&&!EDIT)toast('Tap an arrow to move. Drag to look around. Tap an i for information.');

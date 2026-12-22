@@ -7,7 +7,7 @@
 <title>CSS building, floor by floor (X6 test)</title>
 </head>
 <body>
-<script>window.CSS_LINK="../css-outside/?from=inside"</script>
+<script>window.CSS_LINK="../css-outside/?from=inside";window.CSS_LOGO="../bloomfield-bears-color-full-name.png"</script>
 <style>
 /* Layout, same idea as the sanctuary 360 walk: full-screen view, floor circles to tap, a small floor plan, Prev / Next.
    Added here: a floor picker and Up / Down, which ride the stairwell. Single dark look on purpose (a viewer). */
@@ -73,6 +73,9 @@ body.free #map{bottom:auto;top:calc(max(8px,env(safe-area-inset-top)) + 64px)}
 #fade{position:fixed;inset:0;z-index:30;background:#0d0f12;opacity:0;transition:opacity .35s;pointer-events:none;display:grid;place-items:center}#fade.on{opacity:1}
 #fade div{display:grid;gap:16px;justify-items:center;color:#fff;font-size:16px;font-weight:600;text-align:center;padding:0 24px}
 #fade i{width:46px;height:46px;border-radius:50%;border:4px solid rgba(255,255,255,.25);border-top-color:#fff;animation:fadespin .9s linear infinite}
+#fade.logo{background:#fff}#fade.logo i{display:none}#fade.logo span{color:#333;font-size:14px}
+#fade #lg{position:relative;width:min(300px,76vw);padding:0;display:none!important}#fade.logo #lg{display:block!important}#lg img{display:block;width:100%;height:auto}
+#lg b{position:absolute;background:#fff;opacity:.86;transition:opacity .3s}
 @keyframes fadespin{to{transform:rotate(360deg)}}
 #exit{position:fixed;left:0;top:0;z-index:3;width:128px;height:44px;padding:0;background:rgba(190,22,55,.95);border:2px solid #fff;font-weight:700}
 #exitFix{position:fixed;z-index:2;left:max(10px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 64px)}
@@ -434,6 +437,14 @@ async function setMode(m){
   cur=j;hopsFrom();mode='tour';document.body.classList.remove('free');$('freeUI').hidden=true;$('btnBack').hidden=true;busy=false;paint()}
 /* ---------- link to the outside tour ---------- */
 /* Only on the hosted site, which sets window.CSS_LINK. The entry door is behind the first stop of the middle floor. */
+/* Loading logo: the official PNG is drawn unchanged; a white cover over each letter fades away as the download advances,
+   left to right, top line first. The last letter (with the side lines and TM) appears only when the tour is ready. */
+const LG={src:window.CSS_LOGO||null,w:719,h:419,boxes:[[0,275,37,315],[42,275,72,315],[77,275,111,315],[119,275,154,315],[160,275,206,315],[213,275,243,315],[246,275,260,315],[267,275,298,315],[302,275,332,315],[334,275,370,315],[412,275,445,315],[451,275,485,315],[492,275,522,315],[527,275,557,315],[561,275,593,315],[599,275,634,315],[638,275,669,315],[166,326,220,384],[242,326,288,384],[306,326,367,384],[385,326,440,384],[459,326,504,384]],extra:[[1,327,153,333],[516,327,668,333],[674,358,711,375]]};const lgCov=[];
+function lgBuild(){if(!LG.src)return;const f=$('fade'),box=document.createElement('div'),img=new Image();box.id='lg';img.alt='Bloomfield College Bears';
+  img.onload=()=>f.classList.add('logo');img.src=LG.src;box.appendChild(img);
+  const mk=(b,g)=>{const c=document.createElement('b');c.style.cssText='left:'+((b[0]-1)/LG.w*100)+'%;top:'+((b[1]-1)/LG.h*100)+'%;width:'+((b[2]-b[0]+2)/LG.w*100)+'%;height:'+((b[3]-b[1]+2)/LG.h*100)+'%';box.appendChild(c);lgCov.push({c,g})};
+  LG.boxes.forEach((b,i)=>mk(b,i));LG.extra.forEach(b=>mk(b,LG.boxes.length-1));f.firstElementChild.prepend(box)}
+function lgStep(frac,done){const n=LG.boxes.length,k=done?n:Math.min(n-1,Math.floor(Math.max(0,frac)*(n-1)));lgCov.forEach(o=>{o.c.style.opacity=o.g<k?'0':''})}
 const LINK=window.CSS_LINK||null,EXIT={floor:'middle',stop:0},fromOut=!!LINK&&/[?&]from=outside/.test(location.search);let leaving=false;
 function inward(s){const u=norm(s.upN),p=s.stops[EXIT.stop].pos;let d=sub(s.stops[EXIT.stop+1].pos,p);return norm(sub(d,mul(u,dot(d,u))))}
 function drawExit(){const el=$('exit'),fx=$('exitFix');let ok=!!LINK&&!leaving&&!busy&&!!scene&&scene.slug===floor&&floor===EXIT.floor,vis=ok;
@@ -444,7 +455,7 @@ function drawExit(){const el=$('exit'),fx=$('exitFix');let ok=!!LINK&&!leaving&&
 function leave(){if(leaving||!LINK)return;leaving=true;$('fade').classList.add('on');setTimeout(()=>{location.href=LINK},380)}
 window.addEventListener('pageshow',e=>{if(e.persisted){leaving=false;$('fade').classList.remove('on')}});
 async function init(){
-  $('exit').addEventListener('click',leave);$('exitFix').addEventListener('click',leave);
+  lgBuild();$('exit').addEventListener('click',leave);$('exitFix').addEventListener('click',leave);
   if(fromOut){const f=$('fade');$('fadeText').textContent='Loading the inside tour…';f.style.transition='none';f.classList.add('on')}
   $('roam').addEventListener('click',()=>setMode('free'));$('btnBack').addEventListener('click',()=>setMode('tour'));
   const lv=$('levels');if(FLOORS.length<2){lv.hidden=true;$('goUp').hidden=true;$('goDown').hidden=true}
@@ -465,8 +476,8 @@ async function init(){
   if(fromOut){const p=s.stops[EXIT.stop].pos;cam={pos:p.slice(),target:add(p,mul(inward(s),len(sub(s.startView.target,s.startView.pos))))}}
   busy=true;paint();resize();requestAnimationFrame(frame);
   statusText.textContent='Loading the '+s.label.toLowerCase()+'…';
-  try{await show(floor,cam,f=>{barFill.style.width=(100*f).toFixed(0)+'%'})}catch(err){fail('The 3D file did not load ('+err.message+'). Reload the page to try again.');return}
-  busy=false;paint();warm();if(fromOut){const f=$('fade');f.style.transition='';f.classList.remove('on');setTimeout(()=>{$('fadeText').textContent='Going outside…'},400)}}
+  try{await show(floor,cam,f=>{barFill.style.width=(100*f).toFixed(0)+'%';if(fromOut)lgStep(f)})}catch(err){fail('The 3D file did not load ('+err.message+'). Reload the page to try again.');return}
+  busy=false;paint();warm();if(fromOut){lgStep(1,true);setTimeout(()=>{const f=$('fade');f.style.transition='';f.classList.remove('on');setTimeout(()=>{$('fadeText').textContent='Going outside…';lgStep(0)},400)},600)}}
 window.cssFloors={goTo,goStop,look,setMode,peek:(s,c)=>show(s,c),state:()=>({floor,busy,quality,cur,mode,stops:ST().length,scene:scene&&scene.slug,cam})};
 init();
 })();
